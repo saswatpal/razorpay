@@ -193,7 +193,7 @@ ensure_cluster() {
 
 apply_manifests() {
     info "Deploying manifests"
-    kubectl apply -k "${KUSTOMIZATION}"
+    kubectl apply -k "${K8S_DIR}"
 }
 
 wait_for_rollout() {
