@@ -18,25 +18,25 @@ resources:
   - services/operations-service.yaml
   - services/vault-service.yaml
 
-namespace: paygrid-core
+namespace: razorpay-core
 
 images:
-  - name: docker.io/saspal02/paygrid-config-service
+  - name: docker.io/saspal02/razorpay-config-service
     newTag: latest
-  - name: docker.io/saspal02/paygrid-api-gateway-service
+  - name: docker.io/saspal02/razorpay-api-gateway-service
     newTag: latest
-  - name: docker.io/saspal02/paygrid-merchant-service
+  - name: docker.io/saspal02/razorpay-merchant-service
     newTag: latest
-  - name: docker.io/saspal02/paygrid-payment-service
+  - name: docker.io/saspal02/razorpay-payment-service
     newTag: latest
-  - name: docker.io/saspal02/paygrid-operations-service
+  - name: docker.io/saspal02/razorpay-operations-service
     newTag: latest
-  - name: docker.io/saspal02/paygrid-vault-service
+  - name: docker.io/saspal02/razorpay-vault-service
     newTag: latest
 
 secretGenerator:
   - name: app-secrets
-    namespace: paygrid-core
+    namespace: razorpay-core
     envs:
       - k8s-secrets.env
 

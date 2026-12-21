@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Runs PayGrid locally in a single Kind cluster.
+# Runs Razorpay locally in a single Kind cluster.
 #
 #   ./scripts/run-local.sh            same as "up"
 #   ./scripts/run-local.sh up         create the cluster and deploy
@@ -23,14 +23,14 @@ readonly KIND_CONFIG="${K8S_DIR}/kind-config.yaml"
 readonly KUSTOMIZATION="${K8S_DIR}/kustomization.yaml"
 readonly SECRETS_FILE="${K8S_DIR}/k8s-secrets.env"
 readonly SECRETS_EXAMPLE="${K8S_DIR}/k8s-secrets.env.example"
-readonly NAMESPACE="paygrid-core"
+readonly NAMESPACE="razorpay-core"
 readonly GATEWAY_PORT="8080"
 readonly READY_TIMEOUT_DEFAULT="600"
 readonly MIN_DOCKER_MEMORY_BYTES=$((8 * 1024 * 1024 * 1024))
-readonly IMAGE_PREFIX="docker.io/saspal02/paygrid-"
+readonly IMAGE_PREFIX="docker.io/saspal02/razorpay-"
 readonly MODULES=(config-service api-gateway-service merchant-service payment-service operations-service vault-service)
 
-CLUSTER_NAME="paygrid"
+CLUSTER_NAME="razorpay"
 READY_TIMEOUT="${READY_TIMEOUT_DEFAULT}"
 DO_BUILD="false"
 
@@ -156,13 +156,13 @@ build_images() {
     done
     info "Loading images into the ${CLUSTER_NAME} cluster"
     for module in "${MODULES[@]}"; do
-        kind load docker-image "docker.io/saspal02/paygrid-${module}:latest" --name "${CLUSTER_NAME}"
+        kind load docker-image "docker.io/saspal02/razorpay-${module}:latest" --name "${CLUSTER_NAME}"
     done
 }
 
 # Every manifest pins imagePullPolicy: Always, which makes Kubernetes pull from the
 # registry and ignore the images just loaded into the cluster. Point it at the local ones.
-# Only the PayGrid images are touched, so third-party deployments such as kafka-ui keep
+# Only the Razorpay images are touched, so third-party deployments such as kafka-ui keep
 # their own pull policy.
 use_local_images() {
     info "Switching deployments to the locally built images"
@@ -212,7 +212,7 @@ wait_for_rollout() {
 
 print_summary() {
     printf '\n'
-    info "PayGrid is running"
+    info "Razorpay is running"
     printf '\n'
     printf '  API gateway  http://localhost:%s\n' "${GATEWAY_PORT}"
     printf '  Swagger UI   http://localhost:%s/swagger-ui.html\n' "${GATEWAY_PORT}"

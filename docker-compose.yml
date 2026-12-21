@@ -8,7 +8,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - paygrid-postgres-data:/var/lib/postgresql
+      - razorpay-postgres-data:/var/lib/postgresql
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U ${PSQL_USER}" ]
@@ -22,7 +22,7 @@ services:
     ports:
       - '6379:6379'
     volumes:
-      - paygrid-redis-data:/data
+      - razorpay-redis-data:/data
     command: --requirepass ${REDIS_PASSWORD}
     healthcheck:
       test: [ "CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping" ]
@@ -50,9 +50,9 @@ services:
       KAFKA_NUM_PARTITIONS: 3
 
     volumes:
-      - paygrid-kafka-data:/var/lib/kafka/data
+      - razorpay-kafka-data:/var/lib/kafka/data
 
 volumes:
-  paygrid-postgres-data:
-  paygrid-redis-data:
-  paygrid-kafka-data:
+  razorpay-postgres-data:
+  razorpay-redis-data:
+  razorpay-kafka-data:

@@ -54,7 +54,7 @@ jobs:
           for svc in config-service api-gateway-service merchant-service payment-service operations-service vault-service; do
             echo "=== Pushing $svc ==="
             (cd "$svc" && ./mvnw -B package jib:build -DskipTests \
-              -Djib.to.image="$REGISTRY/paygrid-$svc:latest" \
+              -Djib.to.image="$REGISTRY/razorpay-$svc:latest" \
               -Djib.to.auth.username="$JIB_USER" \
               -Djib.to.auth.password="$JIB_PASS")
           done

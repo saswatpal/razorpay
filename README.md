@@ -1,10 +1,10 @@
-# PayGrid — Distributed Payment Gateway (like Razorpay)
+# Razorpay — Distributed Payment Gateway
 
-PayGrid is a Razorpay-style payment gateway built with Spring Cloud microservices. Merchants sign up, log in, create scoped API keys, and accept payments through a single gateway API with idempotency, rate limiting, and PCI-safe card tokenization built in.
+Razorpay is a payment gateway built with Spring Cloud microservices. Merchants sign up, log in, create scoped API keys, and accept payments through a single gateway API with idempotency, rate limiting, and PCI-safe card tokenization built in.
 
 The payment flow is **correct, idempotent, and distributed** — order → payment → async bank resolution → settlement → webhook delivery — using the same consistency patterns (transactional outbox, distributed locking, idempotency keys) that production fintech systems depend on.
 
-PayGrid is **actually deployed on Kubernetes**: six services and three stateful data stores, all defined as real `Deployment`, `StatefulSet`, `Service`, `ConfigMap`, and `Secret` manifests that have been applied, restarted, scaled, and debugged against a live cluster. Moving to a hosted cloud changes which managed services back the stateful components — not whether the platform is deployed.
+Razorpay is **actually deployed on Kubernetes**: six services and three stateful data stores, all defined as real `Deployment`, `StatefulSet`, `Service`, `ConfigMap`, and `Secret` manifests that have been applied, restarted, scaled, and debugged against a live cluster. Moving to a hosted cloud changes which managed services back the stateful components — not whether the platform is deployed.
 
 An **observability stack is fully wired in**: Prometheus scrapes every service, a custom Grafana dashboard tracks per-service CPU and memory, and Zipkin traces requests end to end.
 
@@ -64,7 +64,7 @@ State lives in per-service PostgreSQL databases, Redis (rate limiting, idempoten
 
 ### Schema
 
-![ER diagram](diagrams/PayGrid_ER_Diagram.webp)
+![ER diagram](diagrams/Razorpay_ER_Diagram.webp)
 
 ---
 
@@ -165,9 +165,9 @@ Every payment follows a strict state machine. Invalid transitions throw `Invalid
 
 ![Webhook security](diagrams/webhooks.png)
 
-The webhook flow begins when PayGrid encodes a payment status payload such as `payment.captured` using the merchant's `webhook_secret`, signing it with `HMAC-SHA256` and transmitting it to the merchant's server URL. On receiving the notification, the merchant verifies authenticity and integrity by recomputing the signature over the same payload with the shared secret and comparing it in constant time. This cryptographic validation proves the message originated from PayGrid and protects the merchant's system from unauthorized or forged requests.
+The webhook flow begins when Razorpay encodes a payment status payload such as `payment.captured` using the merchant's `webhook_secret`, signing it with `HMAC-SHA256` and transmitting it to the merchant's server URL. On receiving the notification, the merchant verifies authenticity and integrity by recomputing the signature over the same payload with the shared secret and comparing it in constant time. This cryptographic validation proves the message originated from Razorpay and protects the merchant's system from unauthorized or forged requests.
 
-The signature travels in the `X-PayGrid-Signature` header, and webhook secrets are encrypted at rest rather than stored in plain text.
+The signature travels in the `X-Razorpay-Signature` header, and webhook secrets are encrypted at rest rather than stored in plain text.
 
 ### Retry and dead letter queue
 
@@ -220,7 +220,7 @@ The `X-Idempotency-Key` header prevents duplicate charges from retries. Redis-ba
 
 The fundamental problem: updating a payment in PostgreSQL and publishing to Kafka cannot be a single atomic operation. Without the outbox pattern, a crash between these two steps causes lost events.
 
-**PayGrid's solution:**
+**Razorpay's solution:**
 
 1. Payment update and outbox row insert share one DB transaction.
 2. `OutboxPoller` (protected by ShedLock) reads pending outbox events.
@@ -259,7 +259,7 @@ Resilience4j wraps Feign clients to `payment-service` and `merchant-service`. Wh
 
 ![Saga pattern](diagrams/Saga.png)
 
-A payment spans multiple databases and external systems. No single ACID transaction can cover the entire flow. PayGrid uses both orchestrated and choreographed sagas:
+A payment spans multiple databases and external systems. No single ACID transaction can cover the entire flow. Razorpay uses both orchestrated and choreographed sagas:
 
 | Saga Type | Location | Forward Steps | Compensation |
 |---|---|---|---|
@@ -312,13 +312,13 @@ The whole platform runs in a single local Kubernetes cluster (Kind): all six app
 ### 1. Clone the project
 
 ```bash
-git clone https://github.com/saspal02/Paygrid.git
+git clone https://github.com/saspal02/Razorpay.git
 ```
 
 ### 2. Go to the project directory
 
 ```bash
-cd Paygrid
+cd Razorpay
 ```
 
 ### 3. Run the project
@@ -361,7 +361,7 @@ http://localhost:8080/swagger-ui.html
 cp k8s/k8s-secrets.env.example k8s/k8s-secrets.env
 kind create cluster --config k8s/kind-config.yaml
 kubectl apply -k k8s/
-kubectl -n paygrid-core wait --for=condition=Ready pod --all --timeout=600s
+kubectl -n razorpay-core wait --for=condition=Ready pod --all --timeout=600s
 ```
 
 To stop:
@@ -375,14 +375,14 @@ kind delete cluster
 Only the API gateway is exposed to the host. Everything else is reachable through port-forwarding:
 
 ```bash
-kubectl -n paygrid-core port-forward svc/grafana        3000:3000   # Grafana (admin / the GRAFANA_ADMIN_PASSWORD you set)
-kubectl -n paygrid-core port-forward svc/prometheus     9090:9090   # Prometheus
-kubectl -n paygrid-core port-forward svc/zipkin         9411:9411   # Zipkin
-kubectl -n paygrid-core port-forward svc/kafka-ui       8090:8090   # Kafka UI
-kubectl -n paygrid-core port-forward svc/postgres       5432:5432   # Postgres
-kubectl -n paygrid-core port-forward svc/redis          6379:6379   # Redis
-kubectl -n paygrid-core port-forward svc/kafka          9092:9092   # Kafka
-kubectl -n paygrid-core port-forward svc/config-service 8888:8888   # Config server
+kubectl -n razorpay-core port-forward svc/grafana        3000:3000   # Grafana (admin / the GRAFANA_ADMIN_PASSWORD you set)
+kubectl -n razorpay-core port-forward svc/prometheus     9090:9090   # Prometheus
+kubectl -n razorpay-core port-forward svc/zipkin         9411:9411   # Zipkin
+kubectl -n razorpay-core port-forward svc/kafka-ui       8090:8090   # Kafka UI
+kubectl -n razorpay-core port-forward svc/postgres       5432:5432   # Postgres
+kubectl -n razorpay-core port-forward svc/redis          6379:6379   # Redis
+kubectl -n razorpay-core port-forward svc/kafka          9092:9092   # Kafka
+kubectl -n razorpay-core port-forward svc/config-service 8888:8888   # Config server
 ```
 
 Or run all four observability UIs at once with `./scripts/run-local.sh pf`.

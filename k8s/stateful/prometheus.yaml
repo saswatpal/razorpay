@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: prometheus-config
-  namespace: paygrid-core
+  namespace: razorpay-core
 data:
   prometheus.yml: |
     global:
@@ -39,7 +39,7 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: prometheus
-  namespace: paygrid-core
+  namespace: razorpay-core
 spec:
   selector:
     matchLabels:
@@ -88,7 +88,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: prometheus
-  namespace: paygrid-core
+  namespace: razorpay-core
 spec:
   clusterIP: None
   selector:
