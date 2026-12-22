@@ -2,6 +2,7 @@
 #
 # Runs Razorpay locally in a single Kind cluster.
 #
+# Usage:
 #   ./scripts/run-local.sh            same as "up"
 #   ./scripts/run-local.sh up         create the cluster and deploy
 #   ./scripts/run-local.sh down       delete the cluster
@@ -17,6 +18,9 @@
 
 set -euo pipefail
 
+# ---------------------------------------------------------------------------
+# Configuration
+# ---------------------------------------------------------------------------
 readonly ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly K8S_DIR="${ROOT_DIR}/k8s"
 readonly KIND_CONFIG="${K8S_DIR}/kind-config.yaml"
@@ -34,10 +38,19 @@ CLUSTER_NAME="razorpay"
 READY_TIMEOUT="${READY_TIMEOUT_DEFAULT}"
 DO_BUILD="false"
 
+# Port-forwarding PIDs for the "pf" command.
+PF_PIDS=()
+
+# ---------------------------------------------------------------------------
+# Logging helpers
+# ---------------------------------------------------------------------------
 info() { printf '\033[0;36m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[0;33mwarning:\033[0m %s\n' "$*" >&2; }
 fail() { printf '\033[0;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 
+# ---------------------------------------------------------------------------
+# Utility helpers
+# ---------------------------------------------------------------------------
 require_command() {
     command -v "$1" >/dev/null 2>&1 || fail "'$1' is required but was not found on PATH."
 }
@@ -91,7 +104,10 @@ create_secrets() {
 }
 
 regenerate_secrets() {
-    [ -f "${SECRETS_FILE}" ] || { create_secrets; return; }
+    if [ ! -f "${SECRETS_FILE}" ]; then
+        create_secrets
+        return
+    fi
     info "Regenerating cryptographic keys and passwords"
     replace_secret "JWT_SECRET" "$(generate_raw_secret)"
     replace_secret "VAULT_MASTER_KEY" "$(generate_aes_key)"
@@ -106,7 +122,7 @@ regenerate_secrets() {
     warn "The Postgres init script only runs when the volume is first initialised."
 }
 
-port_in_use() {
+is_port_in_use() {
     local port="$1"
     if command -v ss >/dev/null 2>&1; then
         ss -ltn 2>/dev/null | awk '{print $4}' | grep -qE "[:.]${port}\$"
@@ -119,6 +135,9 @@ port_in_use() {
     return 1
 }
 
+# ---------------------------------------------------------------------------
+# Preflight and environment setup
+# ---------------------------------------------------------------------------
 preflight() {
     require_command docker
     require_command kind
@@ -134,7 +153,7 @@ preflight() {
         warn "Increase the memory limit in your Docker Desktop settings."
     fi
 
-    if port_in_use "${GATEWAY_PORT}"; then
+    if is_port_in_use "${GATEWAY_PORT}"; then
         fail "Host port ${GATEWAY_PORT} is already in use. Stop whatever is using it, or edit the hostPort in k8s/kind-config.yaml."
     fi
 
@@ -145,6 +164,9 @@ preflight() {
     fi
 }
 
+# ---------------------------------------------------------------------------
+# Build and deployment helpers
+# ---------------------------------------------------------------------------
 build_images() {
     require_command java
     info "Installing common-lib"
@@ -225,6 +247,9 @@ print_summary() {
     printf '\n'
 }
 
+# ---------------------------------------------------------------------------
+# Command implementations
+# ---------------------------------------------------------------------------
 cmd_up() {
     preflight
     ensure_cluster
@@ -269,30 +294,31 @@ cmd_logs() {
         --follow --max-log-requests=20 --selector app
 }
 
+# Cleanup helper for "pf".
+cleanup_port_forwards() {
+    local pid
+    for pid in ${PF_PIDS[@]+"${PF_PIDS[@]}"}; do
+        kill "${pid}" 2>/dev/null || true
+    done
+}
+
 cmd_pf() {
     use_cluster_context
-    local pids=()
-    cleanup() {
-        local pid
-        for pid in ${pids[@]+"${pids[@]}"}; do
-            kill "${pid}" 2>/dev/null || true
-        done
-    }
-    trap cleanup EXIT INT TERM
-
     info "Forwarding observability UIs. Press Ctrl-C to stop."
     local mapping service rest port
+    PF_PIDS=()
+    trap cleanup_port_forwards EXIT INT TERM
     for mapping in grafana:3000:3000 prometheus:9090:9090 zipkin:9411:9411 kafka-ui:8090:8090; do
         service="${mapping%%:*}"
         rest="${mapping#*:}"
         port="${rest%%:*}"
-        if port_in_use "${port}"; then
+        if is_port_in_use "${port}"; then
             warn "Host port ${port} is already in use; ${service} will not be forwarded."
             continue
         fi
         printf '  %-12s http://localhost:%s\n' "${service}" "${port}"
         kubectl port-forward --namespace "${NAMESPACE}" "svc/${service}" "${rest}" &
-        pids+=("$!")
+        PF_PIDS+=("$!")
     done
     printf '\n'
     wait
@@ -303,6 +329,9 @@ cmd_secrets() {
     info "Done. Review ${SECRETS_FILE#"${ROOT_DIR}/"}"
 }
 
+# ---------------------------------------------------------------------------
+# Argument parsing
+# ---------------------------------------------------------------------------
 parse_run_args() {
     local command="$1"
     shift
