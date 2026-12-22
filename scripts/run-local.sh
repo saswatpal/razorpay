@@ -27,7 +27,7 @@ readonly NAMESPACE="razorpay-core"
 readonly GATEWAY_PORT="8080"
 readonly READY_TIMEOUT_DEFAULT="600"
 readonly MIN_DOCKER_MEMORY_BYTES=$((8 * 1024 * 1024 * 1024))
-readonly IMAGE_PREFIX="docker.io/saswatpal/razorpay-"
+readonly IMAGE_PREFIX="docker.io/saspal02/razorpay-"
 readonly MODULES=(config-service api-gateway-service merchant-service payment-service operations-service vault-service)
 
 CLUSTER_NAME="razorpay"
@@ -156,7 +156,7 @@ build_images() {
     done
     info "Loading images into the ${CLUSTER_NAME} cluster"
     for module in "${MODULES[@]}"; do
-        kind load docker-image "docker.io/saswatpal/razorpay-${module}:latest" --name "${CLUSTER_NAME}"
+        kind load docker-image "docker.io/saspal02/razorpay-${module}:latest" --name "${CLUSTER_NAME}"
     done
 }
 

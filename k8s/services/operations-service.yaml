@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: operations-service
-          image: docker.io/saswatpal/razorpay-operations-service:latest
+          image: docker.io/saspal02/razorpay-operations-service:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 9030
