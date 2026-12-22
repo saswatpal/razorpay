@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: config-service
-          image: docker.io/saspal02/razorpay-config-service:latest
+          image: docker.io/saswatpal/razorpay-config-service:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 8888

@@ -312,7 +312,7 @@ The whole platform runs in a single local Kubernetes cluster (Kind): all six app
 ### 1. Clone the project
 
 ```bash
-git clone https://github.com/saspal02/Razorpay.git
+git clone https://github.com/saswatpal/Razorpay.git
 ```
 
 ### 2. Go to the project directory
