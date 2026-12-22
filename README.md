@@ -1,4 +1,4 @@
-# Distributed payment gateway like(Razorpay/stripe)
+# Distributed payment gateway like(Razorpay/Stripe)
 
 Razorpay is a payment gateway built with Spring Cloud microservices. Merchants sign up, log in, create scoped API keys, and accept payments through a single gateway API with idempotency, rate limiting, and PCI-safe card tokenization built in.
 
